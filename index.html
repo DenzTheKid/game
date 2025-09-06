@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vianganteng Racing</title>
+<style>
+  body { margin:0; overflow:hidden; background:#222; }
+  canvas { display:block; margin:0 auto; background:#444; }
+  #overlay {
+    position:absolute; top:0; left:0; right:0; bottom:0;
+    display:flex; align-items:center; justify-content:center;
+    background:rgba(0,0,0,0.8); z-index:10;
+  }
+  #overlay button {
+    font-size:24px; padding:15px 40px;
+    border:none; border-radius:10px;
+    background:#00c853; color:white; cursor:pointer;
+  }
+  /* Tombol kontrol */
+  #controls {
+    position:absolute;
+    bottom:20px; left:50%;
+    transform:translateX(-50%);
+    display:grid;
+    grid-template-columns:60px 60px 60px;
+    grid-template-rows:60px 60px;
+    gap:10px;
+    z-index:20;
+  }
+  .btn {
+    background:#00c853;
+    border:none;
+    border-radius:10px;
+    color:white;
+    font-size:20px;
+    touch-action:none;
+  }
+</style>
+</head>
+<body>
+<div id="overlay"><button id="startBtn">START</button></div>
+<canvas id="gameCanvas" width="400" height="600"></canvas>
+
+<!-- Tombol kontrol -->
+<div id="controls">
+  <div></div><button class="btn" id="up">↑</button><div></div>
+  <button class="btn" id="left">←</button>
+  <button class="btn" id="down">↓</button>
+  <button class="btn" id="right">→</button>
+</div>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+let gameRunning = false;
+
+// Player
+const player = { x:180, y:500, w:40, h:60, color:"red" };
+// Musuh
+let enemies = [];
+// Finish
+const finishY = -2000;
+
+// Kontrol
+let move = {up:false, down:false, left:false, right:false};
+
+// Tombol
+document.getElementById("up").ontouchstart = ()=>move.up=true;
+document.getElementById("up").ontouchend = ()=>move.up=false;
+document.getElementById("down").ontouchstart = ()=>move.down=true;
+document.getElementById("down").ontouchend = ()=>move.down=false;
+document.getElementById("left").ontouchstart = ()=>move.left=true;
+document.getElementById("left").ontouchend = ()=>move.left=false;
+document.getElementById("right").ontouchstart = ()=>move.right=true;
+document.getElementById("right").ontouchend = ()=>move.right=false;
+
+// PC Keyboard (opsional)
+document.addEventListener("keydown", e=>{
+  if (e.key==="ArrowUp") move.up=true;
+  if (e.key==="ArrowDown") move.down=true;
+  if (e.key==="ArrowLeft") move.left=true;
+  if (e.key==="ArrowRight") move.right=true;
+});
+document.addEventListener("keyup", e=>{
+  if (e.key==="ArrowUp") move.up=false;
+  if (e.key==="ArrowDown") move.down=false;
+  if (e.key==="ArrowLeft") move.left=false;
+  if (e.key==="ArrowRight") move.right=false;
+});
+
+function resetEnemies(){
+  enemies = [];
+  for (let i=0;i<10;i++){
+    enemies.push({
+      x: Math.random()*300+50,
+      y: -i*300,
+      w:40, h:60,
+      color:"blue"
+    });
+  }
+}
+
+function update(){
+  if (!gameRunning) return;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // Jalan
+  ctx.fillStyle="#666";
+  ctx.fillRect(50,0,300,canvas.height);
+  ctx.strokeStyle="white";
+  ctx.lineWidth=4;
+  ctx.beginPath();
+  ctx.moveTo(200,0); ctx.lineTo(200,600);
+  ctx.stroke();
+
+  // Player gerak
+  if (move.left) player.x -= 5;
+  if (move.right) player.x += 5;
+  if (move.up) player.y -= 5;
+  if (move.down) player.y += 5;
+
+  if (player.x<50) player.x=50;
+  if (player.x+player.w>350) player.x=350-player.w;
+  if (player.y<0) player.y=0;
+  if (player.y+player.h>600) player.y=600-player.h;
+
+  // Gambar player
+  ctx.fillStyle=player.color;
+  ctx.fillRect(player.x, player.y, player.w, player.h);
+
+  // Musuh
+  ctx.fillStyle="blue";
+  enemies.forEach(e=>{
+    e.y+=3;
+    ctx.fillRect(e.x,e.y,e.w,e.h);
+    if (checkCollision(player,e)) {
+      gameOver("GAME OVER!");
+    }
+  });
+
+  // Finish line
+  ctx.fillStyle="yellow";
+  ctx.fillRect(50, finishY+2000, 300, 10);
+  if (player.y <= finishY+2000){
+    gameOver("YOU WIN!");
+  }
+
+  requestAnimationFrame(update);
+}
+
+function checkCollision(a,b){
+  return a.x < b.x+b.w &&
+         a.x+a.w > b.x &&
+         a.y < b.y+b.h &&
+         a.y+a.h > b.y;
+}
+
+function gameOver(text){
+  gameRunning=false;
+  ctx.fillStyle="black";
+  ctx.globalAlpha=0.7;
+  ctx.fillRect(0,0,400,600);
+  ctx.globalAlpha=1;
+  ctx.fillStyle="white";
+  ctx.font="30px Arial";
+  ctx.fillText(text, 120,300);
+  document.getElementById("overlay").style.display="flex";
+}
+
+// START
+document.getElementById("startBtn").addEventListener("click", ()=>{
+  document.getElementById("overlay").style.display="none";
+  resetEnemies();
+  player.x=180; player.y=500;
+  gameRunning=true;
+  update();
+});
+</script>
+</body>
+</html>
